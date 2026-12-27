@@ -1,27 +1,34 @@
-import { clerkMiddleware } from '@clerk/nextjs/server'
-import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
+import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 
-export default clerkMiddleware(async (_auth, request: NextRequest) => {
-  const { pathname } = request.nextUrl
+// App pages behind the sidebar shell require a signed-in Clerk session.
+// Landing (`/`, `/landing`) and the auth pages stay public.
+const isProtectedRoute = createRouteMatcher([
+  '/dashboard(.*)',
+  '/medications(.*)',
+  '/appointments(.*)',
+  '/health-monitoring(.*)',
+  '/settings(.*)',
+  '/ai-risk-predictor(.*)',
+  '/education(.*)',
+  '/emergency(.*)',
+  '/pregnancy-timeline(.*)',
+])
 
-  // Preserve existing route behavior for non-API routes
-  if (pathname.startsWith('/dashboard') || pathname.startsWith('/profile')) {
-    const token = request.cookies.get('token')?.value
-    if (!token) {
-      return NextResponse.redirect(new URL('/login', request.url))
-    }
+export default clerkMiddleware(async (auth, req) => {
+  if (isProtectedRoute(req)) {
+    // Send signed-out users to this app's own sign-in page. The app has no
+    // `/login` route and Clerk never sets a custom `token` cookie.
+    await auth.protect({
+      unauthenticatedUrl: new URL('/sign-in', req.url).toString(),
+    })
   }
-
-  return NextResponse.next()
 })
 
-// Match existing protected routes plus /api/* so Clerk auth() works in Route Handlers
 export const config = {
   matcher: [
-    '/dashboard/:path*',
-    '/profile/:path*',
-    '/admin/:path*',
-    '/api/:path*',
+    // Skip Next.js internals and all static files, unless found in search params
+    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+    // Always run for API routes so Clerk `auth()` works in Route Handlers
+    '/(api|trpc)(.*)',
   ],
 }
