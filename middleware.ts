@@ -25,10 +25,18 @@ export default clerkMiddleware(async (auth, req) => {
 })
 
 export const config = {
+  // Explicit paths only: the previous negative-lookahead regex caused
+  // 500 MIDDLEWARE_INVOCATION_FAILED on Vercel for this repo.
   matcher: [
-    // Skip Next.js internals and all static files, unless found in search params
-    '/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
-    // Always run for API routes so Clerk `auth()` works in Route Handlers
-    '/(api|trpc)(.*)',
+    '/dashboard/:path*',
+    '/medications/:path*',
+    '/appointments/:path*',
+    '/health-monitoring/:path*',
+    '/settings/:path*',
+    '/ai-risk-predictor/:path*',
+    '/education/:path*',
+    '/emergency/:path*',
+    '/pregnancy-timeline/:path*',
+    '/api/:path*',
   ],
 }
