@@ -68,6 +68,12 @@ for (const route of ['/', '/landing', '/sign-in', '/sign-up']) {
   })
 }
 
-test('middleware matcher still runs for API routes', () => {
-  assert.ok(config.matcher.some((pattern) => pattern.includes('api')))
+test('middleware matcher uses explicit paths, no negative-lookahead regex', () => {
+  // The lookahead matcher caused 500 MIDDLEWARE_INVOCATION_FAILED on Vercel
+  // for this repo, so the matcher must stay an explicit path list.
+  assert.deepEqual(config.matcher, [
+    ...protectedRoutes.map((route) => `${route}/:path*`),
+    '/api/:path*',
+  ])
+  assert.ok(config.matcher.every((pattern) => !pattern.includes('(?!')))
 })
